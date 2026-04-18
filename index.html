@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGC Operations Dashboard — 2025/2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,serif;background:#f0ede8;color:#1a1a1a;min-height:100vh}
+#app{max-width:100%;margin:0;padding:1.2rem 2rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:#1A3A2A;border-radius:12px;margin-bottom:14px}
+.topbar h1{font-size:20px;font-weight:500;color:#fff}
+.topbar p{font-size:13px;color:#9FE1CB;margin-top:3px}
+.topbar-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.clock{font-size:12px;color:#9FE1CB;line-height:1.6}
+.topbar-btns{display:flex;gap:6px}
+.btn{font-size:12px;color:#9FE1CB;background:rgba(255,255,255,0.1);border:none;padding:5px 14px;border-radius:6px;cursor:pointer;font-family:Georgia,serif}
+.btn:hover{background:rgba(255,255,255,0.2)}
+.btn-gold{background:rgba(245,197,24,0.2)}
+.synced{font-size:10px;color:#9FE1CB}
+#msgbar{padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:12px;display:none}
+#msgbar.ok{background:#EAF3DE;color:#3B6D11;display:block}
+#msgbar.err{background:#FCEBEB;color:#A32D2D;display:block;white-space:pre-wrap;word-break:break-word}
+#msgbar.info{background:#E6F1FB;color:#185FA5;display:block}
+#alert-bar{margin-bottom:12px;display:none}
+.alert-panel{background:#fff8f0;border:1px solid #f5a623;border-radius:10px;padding:12px 16px}
+.alert-panel h3{font-size:12px;font-weight:500;color:#b35a00;margin-bottom:8px}
+.alert-item{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #f5c518;border-radius:20px;padding:4px 12px;margin:3px;font-size:11px;cursor:pointer}
+.alert-item:hover{background:#fffbe6}
+.alert-dot{width:7px;height:7px;border-radius:50%;background:#E24B4A;flex-shrink:0}
+.prog-panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:14px 18px;margin-bottom:12px}
+.prog-panel h3{font-size:12px;color:#6b6b66;margin-bottom:10px;font-weight:500}
+.prog-row{display:flex;align-items:center;gap:14px}
+.prog-track{flex:1;height:20px;background:#f0ede8;border-radius:10px;overflow:hidden;position:relative}
+.prog-fill{height:100%;background:linear-gradient(90deg,#2E7D52,#5cb85c);border-radius:10px;transition:width 1s ease;position:relative;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+.prog-fill-lbl{font-size:10px;color:#fff;font-weight:500;white-space:nowrap}
+.prog-pct{font-size:20px;font-weight:500;color:#2E7D52;min-width:55px;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:8px;padding:12px 14px;border-left:3px solid #2E7D52}
+.kpi.warn{border-left-color:#E24B4A}.kpi.gold{border-left-color:#F5C518}.kpi.blue{border-left-color:#185FA5}
+.kpi-lbl{font-size:11px;color:#6b6b66;margin-bottom:4px}
+.kpi-val{font-size:20px;font-weight:500;line-height:1}
+.kpi-sub{font-size:11px;color:#6b6b66;margin-top:3px}
+.tabs{display:flex;border-bottom:1px solid rgba(0,0,0,0.1);margin-bottom:12px;flex-wrap:wrap}
+.tab{padding:8px 18px;font-size:13px;cursor:pointer;color:#6b6b66;border:none;border-bottom:2px solid transparent;background:none;font-family:Georgia,serif}
+.tab.on{color:#2E7D52;border-bottom-color:#2E7D52;font-weight:500}
+.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:16px;margin-bottom:12px}
+.panel h2{font-size:13px;font-weight:500;margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid rgba(0,0,0,0.08);display:flex;justify-content:space-between;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:7px 8px;background:#f5f5f3;color:#6b6b66;font-weight:500;font-size:11px;white-space:nowrap}
+.tbl td{padding:7px 8px;border-bottom:0.5px solid rgba(0,0,0,0.07);white-space:nowrap}
+.tbl tbody tr:hover td{background:#f9f9f7}
+.tbl-click tbody tr{cursor:pointer}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:500}
+.b-ok{background:#EAF3DE;color:#3B6D11}.b-warn{background:#FCEBEB;color:#A32D2D}
+.b-grey{background:#f5f5f3;color:#6b6b66}.b-blue{background:#E6F1FB;color:#185FA5}
+.bars .br{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px}
+.bars .bl{width:130px;color:#6b6b66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.bars .bt{flex:1;height:12px;background:#f0ede8;border-radius:6px;overflow:hidden}
+.bars .bf{height:100%;background:#2E7D52;border-radius:6px}
+.bars .bf.blue{background:#185FA5}.bars .bf.gold{background:#E5A000}
+.bars .bv{width:80px;text-align:right;flex-shrink:0}
+.stat-r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);font-size:12px}
+.stat-r:last-child{border-bottom:none}
+.sk{color:#6b6b66}.sv{font-weight:500}
+.leader-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);cursor:pointer}
+.leader-row:last-child{border-bottom:none}
+.leader-row:hover{background:#f9f9f7;margin:0 -16px;padding-left:16px;padding-right:16px;border-radius:6px}
+.rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.r1{background:#F5C518;color:#7B5800}.r2{background:#c8c8c8;color:#444}.r3{background:#cd7f32;color:#fff}.rn{background:#f0ede8;color:#6b6b66}
+.leader-name{flex:1;font-size:12px;font-weight:500}
+.leader-bar{flex:2;height:8px;background:#f0ede8;border-radius:4px;overflow:hidden}
+.leader-bar-fill{height:100%;background:#2E7D52;border-radius:4px}
+.leader-val{font-size:12px;font-weight:500;min-width:50px;text-align:right;flex-shrink:0}
+input[type=text],input[type=date],select{font-size:12px;padding:5px 10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#fff;color:#1a1a1a;outline:none;font-family:Georgia,serif}
+input:focus,select:focus{border-color:#2E7D52}
+.filter-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.filter-row label{font-size:11px;color:#6b6b66}
+.lookup-result{background:#f5f5f3;border-radius:8px;padding:12px;margin-top:10px;font-size:12px;display:none}
+.lookup-result.show{display:block}
+.modal-ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-head{background:#1A3A2A;padding:16px 20px;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{color:#fff;font-size:15px;font-weight:500}
+.modal-head p{color:#9FE1CB;font-size:12px;margin-top:2px}
+.modal-x{background:rgba(255,255,255,0.15);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px}
+.modal-body{overflow-y:auto;padding:20px;flex:1}
+.modal-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.mkpi{background:#f5f5f3;border-radius:8px;padding:10px 12px;border-left:3px solid #2E7D52}
+.mkpi.warn{border-left-color:#E24B4A}.mkpi.gold{border-left-color:#F5C518}
+.mkpi-lbl{font-size:10px;color:#6b6b66;margin-bottom:3px}
+.mkpi-val{font-size:15px;font-weight:500}
+.modal-foot{padding:12px 20px;border-top:0.5px solid rgba(0,0,0,0.1);display:flex;gap:8px;justify-content:flex-end}
+.btn-g{background:#2E7D52;color:#fff;border:none;padding:7px 18px;border-radius:8px;cursor:pointer;font-size:12px;font-family:Georgia,serif}
+.btn-grey{background:#f0ede8;color:#1a1a1a;border:none;padding:7px 18px;border-radius:8px;cursor:pointer;font-size:12px;font-family:Georgia,serif}
+@media(max-width:768px){#app{padding:.8rem 1rem}.row2,.row3{grid-template-columns:1fr}.modal-kpis{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{.topbar-btns,.tabs,.no-print{display:none!important}.panel{break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="topbar">
+  <div>
+    <h1>🌿 Cotton Ginning Company</h1>
+    <p>Operations Dashboard — 2025/2026 Season</p>
+  </div>
+  <div class="topbar-right">
+    <div class="clock" id="clk"></div>
+    <div class="topbar-btns no-print">
+      <button class="btn" onclick="loadData()">⟳ Refresh</button>
+      <button class="btn btn-gold" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn btn-gold" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div class="synced" id="synced"></div>
+  </div>
+</div>
+
+<div id="msgbar"></div>
+
+<div id="alert-bar">
+  <div class="alert-panel">
+    <h3>⚠ High Balance Alert — Agents with balance above ₦2,000,000 (click to view statement)</h3>
+    <div id="alert-items"></div>
+  </div>
+</div>
+
+<div class="prog-panel no-print">
+  <h3>Season Tonnage Progress — Target: <input id="target-input" type="text" value="500" style="width:60px;border:none;border-bottom:1px dashed #aaa;background:transparent;font-size:12px;font-family:Georgia,serif;outline:none"> tons</h3>
+  <div class="prog-row">
+    <div class="prog-track">
+      <div class="prog-fill" id="prog-fill" style="width:0%">
+        <span class="prog-fill-lbl" id="prog-lbl"></span>
+      </div>
+    </div>
+    <div class="prog-pct" id="prog-pct">0%</div>
+    <div style="font-size:11px;color:#6b6b66;min-width:130px" id="prog-rem"></div>
+  </div>
+</div>
+
+<div class="kpis" id="kpis">
+  <div class="kpi"><div class="kpi-lbl">Loading…</div><div class="kpi-val">—</div></div>
+</div>
+
+<div class="tabs no-print">
+  <button class="tab on" onclick="tab('agents')">Agent Ledger</button>
+  <button class="tab" onclick="tab('wb')">Weight Bridge</button>
+  <button class="tab" onclick="tab('analytics')">Analytics</button>
+  <button class="tab" onclick="tab('financial')">Financial</button>
+</div>
+
+<!-- ══ AGENTS ══ -->
+<div id="pg-agents">
+  <div class="panel">
+    <h2>🏆 Top 5 Performers — Season Tonnage</h2>
+    <div id="leaderboard"></div>
+  </div>
+  <div class="panel">
+    <h2>Agent Performance &amp; Balances <span style="font-size:11px;font-weight:400;color:#6b6b66">Click any row for full statement</span></h2>
+    <div class="filter-row">
+      <label>Search:</label>
+      <input id="q" type="text" oninput="renderAgents()" placeholder="Agent name…" style="width:160px">
+      <label>Status:</label>
+      <select id="sf" onchange="renderAgents()">
+        <option value="">All</option><option>Outstanding</option><option>Settled</option><option>Credit</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl tbl-click">
+        <thead><tr><th>No.</th><th>Agent Name</th><th>Advances (₦)</th><th>Tonnage (t)</th><th>Delivery Value (₦)</th><th>Farming Loan (₦)</th><th>Balance (₦)</th><th>Recovery %</th><th>Status</th></tr></thead>
+        <tbody id="agent-tbody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#6b6b66">Loading…</td></tr></tbody>
+        <tbody><tr id="agent-toggle-row" style="display:none"></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="panel"><h2>Tonnage per Agent</h2><div class="bars" id="ton-bars"></div></div>
+    <div class="panel">
+      <h2>Advances vs Delivery (₦M)</h2>
+      <div style="position:relative;height:250px"><canvas id="adv-chart" role="img" aria-label="Advances chart"></canvas></div>
+      <div id="adv-leg" style="display:flex;gap:12px;font-size:11px;margin-top:6px;color:#6b6b66"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WEIGHT BRIDGE ══ -->
+<div id="pg-wb" style="display:none">
+  <div class="panel">
+    <h2>🔍 Waybill / Serial Number Lookup</h2>
+    <div class="filter-row">
+      <label>Enter Waybill or Serial No.:</label>
+      <input id="wb-lookup" type="text" placeholder="e.g. 0066 or 000128" style="width:220px" oninput="waybillLookup()">
+    </div>
+    <div class="lookup-result" id="lookup-result"></div>
+  </div>
+  <div class="panel">
+    <h2>Weight Bridge Summary</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:8px">Net Cotton by Customer (kg)</div>
+        <div class="bars" id="wb-bars"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:8px">Material Breakdown</div>
+        <div style="position:relative;height:190px"><canvas id="mat-chart" role="img" aria-label="Material chart"></canvas></div>
+        <div id="mat-leg" style="display:flex;gap:12px;font-size:11px;margin-top:6px;color:#6b6b66;flex-wrap:wrap"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>🚛 Most Active Vehicles</h2>
+    <div class="bars" id="vehicle-bars"></div>
+  </div>
+  <div class="panel">
+    <h2>Daily Weight Bridge Log</h2>
+    <div class="filter-row">
+      <label>From:</label><input type="date" id="wb-from">
+      <label>To:</label><input type="date" id="wb-to">
+      <label>Material:</label>
+      <select id="wb-mat"><option value="">All</option><option>COTTON</option><option>SEED</option><option>LINT</option></select>
+      <button onclick="filterWB()" style="padding:5px 14px;background:#2E7D52;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-family:Georgia,serif">Apply Filter</button>
+      <button onclick="clearWBFilter()" style="padding:5px 14px;background:#f0ede8;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-family:Georgia,serif">Clear</button>
+    </div>
+    <div id="wb-filter-sum" style="font-size:11px;color:#6b6b66;margin-bottom:8px"></div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>Serial</th><th>Date</th><th>Time</th><th>Vehicle</th><th>Material</th><th>Customer</th><th>Gross (kg)</th><th>Tare (kg)</th><th>Net (kg)</th></tr></thead>
+        <tbody id="wb-tbody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#6b6b66">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANALYTICS ══ -->
+<div id="pg-analytics" style="display:none">
+  <div class="row2">
+    <div class="panel"><h2>Monthly Deliveries (Tonnage)</h2><div style="position:relative;height:240px"><canvas id="mon-chart" role="img" aria-label="Monthly chart"></canvas></div></div>
+    <div class="panel"><h2>Delivery Rate Distribution (₦/ton)</h2><div style="position:relative;height:240px"><canvas id="rate-chart" role="img" aria-label="Rate chart"></canvas></div></div>
+  </div>
+  <div class="panel"><h2>Season Summary Statistics</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px" id="stats-grid"></div></div>
+</div>
+
+<!-- ══ FINANCIAL ══ -->
+<div id="pg-financial" style="display:none">
+  <div class="row3">
+    <div class="panel" style="margin-bottom:0"><h2>Season Financial Summary</h2><div id="fin-sum"></div></div>
+    <div class="panel" style="margin-bottom:0"><h2>Advance Recovery</h2><div style="position:relative;height:190px"><canvas id="rec-chart" role="img" aria-label="Recovery chart"></canvas></div></div>
+    <div class="panel" style="margin-bottom:0"><h2>Agent Status Breakdown</h2><div style="position:relative;height:190px"><canvas id="st-chart" role="img" aria-label="Status chart"></canvas></div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>Advance Recovery Rate per Agent</h2><div class="bars" id="rec-bars"></div></div>
+</div>
+
+</div><!-- #app -->
+
+<!-- ══ MODAL ══ -->
+<div id="modal" class="modal-ov" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h3 id="modal-title">Agent Statement</h3><p id="modal-sub"></p></div>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-kpis" id="modal-kpis"></div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr><th>Date</th><th>Description</th><th>Waybill</th><th>Tonnage (t)</th><th>Rate (₦/t)</th><th>Delivery Value (₦)</th><th>Advance (₦)</th><th>Loan (₦)</th></tr></thead>
+          <tbody id="modal-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-grey" onclick="closeModal()">Close</button>
+      <button class="btn-g" onclick="window.print()">🖨 Print Statement</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SID="1bQ3xdET8kjOrfzvqYJI7IGCeVCDcuobp_12BNLq6SuI";
+const T_SUM="Agent Summary",T_WB="Weight Bridge",T_LED="Agent Ledger";
+const ALERT_THRESH=2000000;
+let agents=[],wbRows=[],ledgerRows=[],CH={},wbFiltered=null;
+const F=n=>isNaN(+n)?"—":Math.round(+n).toLocaleString();
+const FM=n=>((+n||0)/1e6).toFixed(2)+"M";
+const N=v=>parseFloat(String(v||0).replace(/[^\d.-]/g,""))||0;
+function msg(t,c){const e=document.getElementById("msgbar");e.textContent=t;e.className=c;}
+function clk(){const d=new Date();document.getElementById("clk").innerHTML=d.toLocaleDateString("en-NG",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})+"<br>"+d.toLocaleTimeString();}
+setInterval(clk,1000);clk();
+function tab(id){["agents","wb","analytics","financial"].forEach(t=>{document.getElementById("pg-"+t).style.display=t===id?"block":"none";});document.querySelectorAll(".tab").forEach((el,i)=>{el.classList.toggle("on",["agents","wb","analytics","financial"][i]===id);});}
+async function gviz(sheet){
+  const url="https://docs.google.com/spreadsheets/d/"+SID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(sheet);
+  const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
+  if(!res.ok)throw new Error("HTTP "+res.status+" for '"+sheet+"'");
+  const text=await res.text();
+  if(text.includes("Sign in")||text.includes("accounts.google"))throw new Error("Sheet not published. File → Share → Publish to web.");
+  return parseCSV(text);
+}
+function parseCSV(text){
+  return text.trim().split("\n").map(line=>{
+    const cols=[];let cur="",inQ=false;
+    for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'){cur+='"';i++;continue;}if(c==='"'){inQ=!inQ;continue;}if(c===','&&!inQ){cols.push(cur.trim());cur="";continue;}cur+=c;}
+    cols.push(cur.trim());return cols;
+  });
+}
+async function loadData(){
+  msg("Connecting to Google Sheets…","info");
+  document.getElementById("synced").textContent="Syncing…";
+  try{
+    msg("Loading Agent Summary…","info");
+    const sum=await gviz(T_SUM);
+    agents=[];
+    sum.forEach(r=>{if(!r[0])return;const no=parseFloat(r[0]);if(isNaN(no)||no<1||no>500)return;const bal=N(r[6]);agents.push({no,name:r[1]||"",tonnage:N(r[2]),deliveryVal:N(r[3]),advances:N(r[4]),loan:N(r[5]),balance:bal,status:r[7]||(bal>500?"Outstanding":bal<-500?"Credit":"Settled")});});
+    msg("Loading Weight Bridge…","info");
+    const wb=await gviz(T_WB);
+    wbRows=[];
+    wb.forEach(r=>{if(!r[0])return;const mat=(r[4]||"").trim().toUpperCase();if(!["COTTON","SEED","SEEDS","LINT"].includes(mat))return;const g=N(r[6]),t=N(r[7]);wbRows.push({serial:r[0],date:r[1],time:r[2],vehicle:r[3],material:mat==="SEEDS"?"SEED":mat,customer:r[5],gross:g,tare:t,net:g-t});});
+    msg("Loading Agent Ledger…","info");
+    const led=await gviz(T_LED);
+    ledgerRows=[];
+    led.forEach(r=>{if(!r[0])return;const no=parseFloat(r[3]);if(isNaN(no)||no<1)return;ledgerRows.push({sn:r[0],date:r[1],agentName:r[2],agentNo:no,desc:r[4],waybill:r[5],tonnage:N(r[6]),rate:N(r[7]),deliveryVal:N(r[8]),advance:N(r[9]),loan:N(r[10])});});
+    const now=new Date().toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"});
+    msg("✓ "+agents.length+" agents · "+wbRows.length+" WB entries · "+ledgerRows.length+" ledger rows — synced at "+now,"ok");
+    document.getElementById("synced").textContent="Last synced: "+now;
+    renderAll();
+  }catch(e){
+    if(e.message&&e.message.includes("Timeout")&&!loadData._retried){loadData._retried=true;msg("⟳ Slow connection — retrying…","info");setTimeout(loadData,3000);return;}
+    loadData._retried=false;
+    msg("✗ "+e.message+"\n\nFix: File → Share → Publish to web → each tab (Agent Summary, Weight Bridge, Agent Ledger) → CSV → Publish","err");
+    document.getElementById("synced").textContent="Failed";
+    useFallback();
+  }
+}
+function renderAll(){buildAlerts();buildProgress();buildKPIs();renderAgents();buildLeaderboard();buildTonBars();buildAdvChart();buildWBBars();buildMatChart();buildWBTable();buildVehicleBars();buildMonChart();buildRateChart();buildStats();buildFinSum();buildRecBars();buildRecChart();buildStChart();}
+function buildAlerts(){
+  const high=agents.filter(a=>a.balance>ALERT_THRESH);
+  const bar=document.getElementById("alert-bar");
+  if(!high.length){bar.style.display="none";return;}
+  bar.style.display="block";
+  document.getElementById("alert-items").innerHTML=high.map(a=>`<span class="alert-item" onclick="openModal(${a.no})"><span class="alert-dot"></span>${a.name} — ₦${FM(a.balance)}</span>`).join("");
+}
+function buildProgress(){
+  const tT=agents.reduce((s,a)=>s+a.tonnage,0);
+  const target=parseFloat(document.getElementById("target-input").value)||500;
+  const pct=Math.min(tT/target*100,100);
+  document.getElementById("prog-fill").style.width=pct.toFixed(1)+"%";
+  document.getElementById("prog-lbl").textContent=tT.toFixed(1)+"t delivered";
+  document.getElementById("prog-pct").textContent=pct.toFixed(1)+"%";
+  document.getElementById("prog-rem").textContent=(target-tT>0?(target-tT).toFixed(2)+"t remaining":"Target reached! 🎉");
+}
+document.getElementById("target-input").addEventListener("input",buildProgress);
+function buildKPIs(){
+  const tT=agents.reduce((s,a)=>s+a.tonnage,0),tA=agents.reduce((s,a)=>s+a.advances,0),tD=agents.reduce((s,a)=>s+a.deliveryVal,0),tB=agents.reduce((s,a)=>s+a.balance,0),nO=agents.filter(a=>a.status==="Outstanding").length,wN=wbRows.filter(w=>w.material==="COTTON").reduce((s,w)=>s+w.net,0),recPct=tA>0?Math.min(tD/tA*100,100).toFixed(1):0;
+  document.getElementById("kpis").innerHTML=[
+    {l:"Total Tonnage Delivered",v:tT.toFixed(3)+" t",s:"Seed Cotton",c:""},
+    {l:"Total Delivery Value",v:"₦"+FM(tD),s:"All agents",c:""},
+    {l:"Total Advances Issued",v:"₦"+FM(tA),s:"Produce advances",c:"gold"},
+    {l:"Outstanding Balance",v:"₦"+FM(Math.abs(tB)),s:nO+" agents outstanding",c:"warn"},
+    {l:"Agents Active",v:agents.filter(a=>a.tonnage>0).length+"/"+agents.length,s:agents.filter(a=>a.status==="Settled").length+" settled",c:""},
+    {l:"Recovery Rate",v:recPct+"%",s:"Advances recovered",c:"blue"},
+    {l:"WB Cotton Received",v:F(wN)+" kg",s:wbRows.length+" entries",c:""},
+  ].map(k=>`<div class="kpi ${k.c}"><div class="kpi-lbl">${k.l}</div><div class="kpi-val">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join("");
+}
+let agentTableExpanded=false;
+function renderAgents(){
+  const q=(document.getElementById("q").value||"").toLowerCase(),sf=document.getElementById("sf").value,searching=q||sf;
+  const f=agents.filter(a=>(!q||a.name.toLowerCase().includes(q))&&(!sf||a.status===sf));
+  if(!f.length){document.getElementById("agent-tbody").innerHTML='<tr><td colspan="9" style="text-align:center;padding:20px;color:#6b6b66">No matching agents</td></tr>';document.getElementById("agent-toggle-row").style.display="none";return;}
+  const SHOW=5,visible=(!searching&&!agentTableExpanded)?f.slice(0,SHOW):f,hasMore=!searching&&f.length>SHOW;
+  function makeRow(a){const bc=a.status==="Outstanding"?"b-warn":a.status==="Credit"?"b-grey":"b-ok",col=a.balance>0?"#A32D2D":a.balance<0?"#3B6D11":"inherit",rec=a.advances>0?Math.min(a.deliveryVal/a.advances*100,100).toFixed(0):0,rcol=rec>=80?"#2E7D52":rec>=50?"#E5A000":"#E24B4A";return`<tr onclick="openModal(${a.no})"><td>${a.no}</td><td><strong>${a.name}</strong></td><td>₦${F(a.advances)}</td><td>${(+a.tonnage).toFixed(3)}</td><td>₦${F(a.deliveryVal)}</td><td>₦${F(a.loan)}</td><td style="font-weight:500;color:${col}">₦${F(Math.abs(a.balance))}${a.balance<0?" CR":""}</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:8px;background:#f0ede8;border-radius:4px;overflow:hidden"><div style="width:${rec}%;height:100%;background:${rcol};border-radius:4px"></div></div><span style="font-size:10px;min-width:30px;text-align:right;color:${rcol};font-weight:500">${rec}%</span></div></td><td><span class="badge ${bc}">${a.status}</span></td></tr>`;}
+  document.getElementById("agent-tbody").innerHTML=visible.map(makeRow).join("");
+  const tr=document.getElementById("agent-toggle-row");
+  if(hasMore){tr.style.display="";const rem=f.length-SHOW;tr.innerHTML=agentTableExpanded?`<td colspan="9" style="text-align:center;padding:10px"><button onclick="agentTableExpanded=false;renderAgents()" style="border:none;background:none;color:#2E7D52;cursor:pointer;font-size:12px;font-family:Georgia,serif">▲ Show less</button></td>`:`<td colspan="9" style="text-align:center;padding:10px"><button onclick="agentTableExpanded=true;renderAgents()" style="border:none;background:none;color:#2E7D52;cursor:pointer;font-size:12px;font-family:Georgia,serif">▼ Show ${rem} more agent${rem>1?"s":""}</button></td>`;}else tr.style.display="none";
+}
+function buildLeaderboard(){
+  const top=[...agents].filter(a=>a.tonnage>0).sort((a,b)=>b.tonnage-a.tonnage).slice(0,5);
+  if(!top.length)return;
+  const mx=top[0].tonnage,cls=["r1","r2","r3","rn","rn"];
+  document.getElementById("leaderboard").innerHTML=top.map((a,i)=>`<div class="leader-row" onclick="openModal(${a.no})"><div class="rank ${cls[i]}">${i+1}</div><div class="leader-name">${a.name}</div><div class="leader-bar"><div class="leader-bar-fill" style="width:${(a.tonnage/mx*100).toFixed(1)}%"></div></div><div class="leader-val">${a.tonnage.toFixed(2)}t</div><span class="badge b-ok" style="margin-left:6px">₦${FM(a.deliveryVal)}</span></div>`).join("");
+}
+function buildTonBars(){const s=[...agents].filter(a=>a.tonnage>0).sort((a,b)=>b.tonnage-a.tonnage);if(!s.length)return;const mx=s[0].tonnage;document.getElementById("ton-bars").innerHTML=s.map(a=>`<div class="br"><div class="bl" title="${a.name}">${a.name.split(" ").slice(0,2).join(" ")}</div><div class="bt"><div class="bf" style="width:${(a.tonnage/mx*100).toFixed(1)}%"></div></div><div class="bv">${(+a.tonnage).toFixed(2)}t</div></div>`).join("");}
+function buildAdvChart(){if(CH.adv){CH.adv.destroy();delete CH.adv;}const top=[...agents].filter(a=>a.advances>0).sort((a,b)=>b.advances-a.advances).slice(0,10);if(!top.length)return;CH.adv=new Chart(document.getElementById("adv-chart"),{type:"bar",data:{labels:top.map(a=>a.name.split(" ")[0]),datasets:[{label:"Advances",data:top.map(a=>+(a.advances/1e6).toFixed(2)),backgroundColor:"#185FA5",borderRadius:3},{label:"Delivered",data:top.map(a=>+(a.deliveryVal/1e6).toFixed(2)),backgroundColor:"#2E7D52",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>"₦"+v+"M"},grid:{color:"rgba(0,0,0,0.05)"}},x:{ticks:{font:{size:10}}}}}});document.getElementById("adv-leg").innerHTML='<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#185FA5;border-radius:2px;display:inline-block"></span>Advances</span><span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:#2E7D52;border-radius:2px;display:inline-block"></span>Delivered</span>';}
+function buildWBBars(){const by={};wbRows.filter(w=>w.material==="COTTON").forEach(w=>{const k=(w.customer||"?").split(" ").slice(0,2).join(" ");by[k]=(by[k]||0)+w.net;});const s=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10);if(!s.length){document.getElementById("wb-bars").innerHTML='<div style="font-size:12px;color:#6b6b66">No cotton data yet</div>';return;}const mx=s[0][1];document.getElementById("wb-bars").innerHTML=s.map(([n,v])=>`<div class="br"><div class="bl" title="${n}">${n}</div><div class="bt"><div class="bf blue" style="width:${(v/mx*100).toFixed(1)}%"></div></div><div class="bv">${F(v)}</div></div>`).join("");}
+function buildMatChart(){if(CH.mat){CH.mat.destroy();delete CH.mat;}const ct=wbRows.filter(w=>w.material==="COTTON").reduce((s,w)=>s+w.net,0),sd=wbRows.filter(w=>w.material==="SEED").reduce((s,w)=>s+w.net,0),lt=wbRows.filter(w=>w.material==="LINT").reduce((s,w)=>s+w.net,0);if(!ct&&!sd&&!lt)return;CH.mat=new Chart(document.getElementById("mat-chart"),{type:"doughnut",data:{labels:["Cotton","Seed","Lint"],datasets:[{data:[ct,sd,lt],backgroundColor:["#2E7D52","#185FA5","#F5C518"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:"60%"}});document.getElementById("mat-leg").innerHTML=[["Cotton","#2E7D52",ct],["Seed","#185FA5",sd],["Lint","#F5C518",lt]].map(([l,c,v])=>`<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;background:${c};border-radius:2px;display:inline-block"></span>${l}: ${F(v)}kg</span>`).join("");}
+function buildWBTable(){renderWBTable(wbFiltered||wbRows);}
+function filterWB(){const from=document.getElementById("wb-from").value,to=document.getElementById("wb-to").value,mat=document.getElementById("wb-mat").value;wbFiltered=wbRows.filter(w=>{if(mat&&w.material!==mat)return false;if(from&&w.date<from)return false;if(to&&w.date>to)return false;return true;});const tot=wbFiltered.reduce((s,w)=>s+w.net,0);document.getElementById("wb-filter-sum").textContent=`Showing ${wbFiltered.length} entries — Total net: ${F(tot)} kg`;renderWBTable(wbFiltered);}
+function clearWBFilter(){wbFiltered=null;["wb-from","wb-to"].forEach(id=>document.getElementById(id).value="");document.getElementById("wb-mat").value="";document.getElementById("wb-filter-sum").textContent="";renderWBTable(wbRows);}
+function renderWBTable(rows){const s=[...rows].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,100);if(!s.length){document.getElementById("wb-tbody").innerHTML='<tr><td colspan="9" style="text-align:center;padding:20px;color:#6b6b66">No entries found</td></tr>';return;}document.getElementById("wb-tbody").innerHTML=s.map(w=>{const bc=w.material==="COTTON"?"b-ok":w.material==="LINT"?"b-warn":"b-blue";return`<tr><td>${w.serial}</td><td>${w.date}</td><td>${w.time||""}</td><td>${w.vehicle}</td><td><span class="badge ${bc}">${w.material}</span></td><td>${w.customer}</td><td>${F(w.gross)}</td><td>${F(w.tare)}</td><td style="font-weight:500">${F(w.net)}</td></tr>`;}).join("");}
+function buildVehicleBars(){const by={};wbRows.forEach(w=>{if(w.vehicle)by[w.vehicle]=(by[w.vehicle]||0)+1;});const s=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,12);if(!s.length)return;const mx=s[0][1];document.getElementById("vehicle-bars").innerHTML=s.map(([v,c])=>`<div class="br"><div class="bl" title="${v}">${v}</div><div class="bt"><div class="bf gold" style="width:${(c/mx*100).toFixed(1)}%"></div></div><div class="bv">${c} trips</div></div>`).join("");}
+function waybillLookup(){
+  const q=(document.getElementById("wb-lookup").value||"").trim().toLowerCase(),res=document.getElementById("lookup-result");
+  if(!q){res.classList.remove("show");return;}
+  const wbFound=wbRows.filter(w=>(w.serial||"").toLowerCase().includes(q));
+  const ledFound=ledgerRows.filter(r=>(r.waybill||"").toLowerCase().includes(q));
+  if(!wbFound.length&&!ledFound.length){res.classList.add("show");res.innerHTML='<span style="color:#A32D2D">No records found for "'+q+'"</span>';return;}
+  res.classList.add("show");
+  let html="";
+  if(wbFound.length){html+='<div style="font-weight:500;margin-bottom:6px;font-size:12px">Weight Bridge Records ('+wbFound.length+'):</div>';html+=wbFound.map(w=>`<div style="display:flex;gap:16px;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);font-size:12px;flex-wrap:wrap"><span style="color:#6b6b66">${w.date}</span><span>${w.vehicle}</span><span class="badge ${w.material==="COTTON"?"b-ok":"b-blue"}">${w.material}</span><span>${w.customer}</span><span style="font-weight:500">Net: ${F(w.net)} kg</span></div>`).join("");}
+  if(ledFound.length){html+='<div style="font-weight:500;margin:10px 0 6px;font-size:12px">Ledger Records ('+ledFound.length+'):</div>';html+=ledFound.map(r=>`<div style="display:flex;gap:16px;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.07);font-size:12px;flex-wrap:wrap"><span style="color:#6b6b66">${r.date}</span><span>${r.agentName}</span><span>${r.desc}</span><span>${r.tonnage>0?r.tonnage.toFixed(3)+"t":""}</span><span style="font-weight:500">${r.deliveryVal>0?"₦"+F(r.deliveryVal):""}</span></div>`).join("");}
+  res.innerHTML=html;
+}
+function buildMonChart(){if(CH.mon){CH.mon.destroy();delete CH.mon;}const by={};wbRows.filter(w=>w.material==="COTTON"&&w.date).forEach(w=>{const ym=String(w.date).slice(0,7);if(ym.length===7)by[ym]=(by[ym]||0)+w.net/1000;});let lb=Object.keys(by).sort(),vl=lb.map(l=>+by[l].toFixed(2));if(!lb.length){lb=["Oct 25","Nov 25","Dec 25","Jan 26","Feb 26","Mar 26"];vl=[6.5,38.7,91.2,12.1,2.7,0.4];}else lb=lb.map(l=>{const[y,m]=l.split("-");return["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m]+" "+y.slice(2);});CH.mon=new Chart(document.getElementById("mon-chart"),{type:"line",data:{labels:lb,datasets:[{label:"t",data:vl,borderColor:"#2E7D52",backgroundColor:"rgba(46,125,82,0.08)",borderWidth:2,fill:true,tension:0.3,pointBackgroundColor:"#2E7D52",pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+"t"},grid:{color:"rgba(0,0,0,0.05)"}},x:{ticks:{font:{size:11}}}}}});}
+function buildRateChart(){if(CH.rate){CH.rate.destroy();delete CH.rate;}const by={};ledgerRows.filter(r=>r.rate>0).forEach(r=>{const k="₦"+F(r.rate);by[k]=(by[k]||0)+1;});let lb=Object.keys(by),vl=lb.map(k=>by[k]);if(!lb.length){lb=["₦640","₦700","₦750","₦760","₦800"];vl=[3,15,1,1,45];}CH.rate=new Chart(document.getElementById("rate-chart"),{type:"bar",data:{labels:lb,datasets:[{label:"Deliveries",data:vl,backgroundColor:"#185FA5",borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:"rgba(0,0,0,0.05)"}},x:{ticks:{font:{size:11}}}}}});}
+function buildStats(){const tT=agents.reduce((s,a)=>s+a.tonnage,0),tA=agents.reduce((s,a)=>s+a.advances,0),tD=agents.reduce((s,a)=>s+a.deliveryVal,0),tL=agents.reduce((s,a)=>s+a.loan,0),aR=tT>0?tD/tT/1000:0,top=[...agents].sort((a,b)=>b.tonnage-a.tonnage)[0],lw=[...wbRows].sort((a,b)=>(b.date||"").localeCompare(a.date||""))[0];const cols=[[["Total Agents",agents.length],["Delivering",agents.filter(a=>a.tonnage>0).length],["Settled",agents.filter(a=>a.status==="Settled").length],["Outstanding",agents.filter(a=>a.status==="Outstanding").length]],[["Total Tonnage",tT.toFixed(3)+" t"],["Avg Rate/ton","₦"+F(aR)],["Farming Loans","₦"+FM(tL)],["Total Advances","₦"+FM(tA)]],[["WB Cotton Net",F(wbRows.filter(w=>w.material==="COTTON").reduce((s,w)=>s+w.net,0))+" kg"],["WB Entries",wbRows.length],["Top Agent",top?(top.name.split(" ")[0]+" "+top.tonnage.toFixed(2)+"t"):"—"],["Last WB Entry",lw?lw.date:"—"]]];document.getElementById("stats-grid").innerHTML=cols.map(col=>`<div>${col.map(([k,v])=>`<div class="stat-r"><span class="sk">${k}</span><span class="sv">${v}</span></div>`).join("")}</div>`).join("");}
+function buildFinSum(){const tA=agents.reduce((s,a)=>s+a.advances,0),tD=agents.reduce((s,a)=>s+a.deliveryVal,0),tL=agents.reduce((s,a)=>s+a.loan,0),tB=agents.reduce((s,a)=>s+a.balance,0),rec=tA>0?(tD/tA*100).toFixed(1):0;document.getElementById("fin-sum").innerHTML=[["Total Advances Issued","₦"+FM(tA)],["Total Delivery Value","₦"+FM(tD)],["Total Farming Loans","₦"+FM(tL)],["Net Outstanding Balance","₦"+FM(tB)],["Overall Recovery Rate",rec+"%"],["Avg Advance per Agent","₦"+FM(tA/Math.max(agents.length,1))]].map(([k,v])=>`<div class="stat-r"><span class="sk">${k}</span><span class="sv">${v}</span></div>`).join("");}
+function buildRecBars(){const s=[...agents].filter(a=>a.advances>0).sort((a,b)=>(b.deliveryVal/b.advances)-(a.deliveryVal/a.advances));document.getElementById("rec-bars").innerHTML=s.map(a=>{const pct=Math.min(a.deliveryVal/a.advances*100,100).toFixed(0),col=pct>=80?"#2E7D52":pct>=50?"#E5A000":"#E24B4A";return`<div class="br"><div class="bl" title="${a.name}">${a.name.split(" ").slice(0,2).join(" ")}</div><div class="bt"><div class="bf" style="width:${pct}%;background:${col}"></div></div><div class="bv" style="color:${col};font-weight:500">${pct}%</div></div>`;}).join("");}
+function buildRecChart(){if(CH.rec){CH.rec.destroy();delete CH.rec;}const tA=agents.reduce((s,a)=>s+a.advances,0),tD=agents.reduce((s,a)=>s+a.deliveryVal,0),un=Math.max(tA-tD,0);CH.rec=new Chart(document.getElementById("rec-chart"),{type:"doughnut",data:{labels:["Recovered (₦"+FM(tD)+")","Unrecovered (₦"+FM(un)+")"],datasets:[{data:[tD,un],backgroundColor:["#2E7D52","#E24B4A"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:11},boxWidth:12}}},cutout:"50%"}});}
+function buildStChart(){if(CH.st){CH.st.destroy();delete CH.st;}const out=agents.filter(a=>a.status==="Outstanding").length,set=agents.filter(a=>a.status==="Settled").length,cred=agents.filter(a=>a.status==="Credit").length;CH.st=new Chart(document.getElementById("st-chart"),{type:"doughnut",data:{labels:["Outstanding ("+out+")","Settled ("+set+")","Credit ("+cred+")"],datasets:[{data:[out,set,cred],backgroundColor:["#E24B4A","#2E7D52","#185FA5"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:11},boxWidth:12}}},cutout:"50%"}});}
+function openModal(agentNo){
+  const a=agents.find(x=>x.no===agentNo);if(!a)return;
+  const txns=ledgerRows.filter(r=>r.agentNo===agentNo);
+  document.getElementById("modal-title").textContent=a.name;
+  document.getElementById("modal-sub").textContent="Agent No. "+a.no+" · 2025/2026 Season Statement";
+  const rec=a.advances>0?Math.min(a.deliveryVal/a.advances*100,100).toFixed(1):0;
+  document.getElementById("modal-kpis").innerHTML=[{l:"Total Advances",v:"₦"+FM(a.advances),c:"gold"},{l:"Delivery Value",v:"₦"+FM(a.deliveryVal),c:""},{l:"Balance",v:"₦"+FM(Math.abs(a.balance))+(a.balance<0?" CR":""),c:a.balance>500?"warn":""},{l:"Recovery Rate",v:rec+"%",c:""}].map(k=>`<div class="mkpi ${k.c}"><div class="mkpi-lbl">${k.l}</div><div class="mkpi-val">${k.v}</div></div>`).join("");
+  document.getElementById("modal-tbody").innerHTML=txns.length?txns.map(r=>`<tr><td>${r.date}</td><td>${r.desc}</td><td>${r.waybill||"—"}</td><td>${r.tonnage>0?r.tonnage.toFixed(3):"—"}</td><td>${r.rate>0?"₦"+F(r.rate):"—"}</td><td>${r.deliveryVal>0?"₦"+F(r.deliveryVal):"—"}</td><td>${r.advance>0?"₦"+F(r.advance):"—"}</td><td>${r.loan>0?"₦"+F(r.loan):"—"}</td></tr>`).join(""):'<tr><td colspan="8" style="text-align:center;padding:20px;color:#6b6b66">No ledger transactions found. Publish the Agent Ledger tab to web to see transactions.</td></tr>';
+  document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none";}
+function exportCSV(){
+  const headers=["No","Agent Name","Advances","Tonnage","Delivery Value","Farming Loan","Balance","Status"];
+  const rows=agents.map(a=>[a.no,'"'+a.name+'"',a.advances,a.tonnage.toFixed(3),a.deliveryVal,a.loan,a.balance,a.status]);
+  const csv=[headers,...rows].map(r=>r.join(",")).join("\n");
+  const el=document.createElement("a");
+  el.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  el.download="CGC_Agents_"+new Date().toISOString().slice(0,10)+".csv";
+  el.click();
+}
+function useFallback(){
+  agents=[{no:1,name:"Hassan Lawal",advances:10387800,loan:0,tonnage:9.07,deliveryVal:6943000,balance:3444800,status:"Outstanding"},{no:2,name:"Mar'aruf Dau",advances:7194000,loan:0,tonnage:10.81,deliveryVal:8385000,balance:-1191000,status:"Credit"},{no:3,name:"Hassan Murtala",advances:7464000,loan:0,tonnage:5.35,deliveryVal:4012000,balance:3452000,status:"Outstanding"},{no:4,name:"Khalid Rabiu",advances:23120000,loan:880000,tonnage:31.292,deliveryVal:23702880,balance:297120,status:"Outstanding"},{no:5,name:"Abu Sufiyanu",advances:7705000,loan:500000,tonnage:9.55,deliveryVal:7212400,balance:992600,status:"Outstanding"},{no:6,name:"Abdulbasir Rabe",advances:1233000,loan:0,tonnage:0,deliveryVal:0,balance:1233000,status:"Outstanding"},{no:7,name:"Samaila Ali Bado",advances:9120000,loan:0,tonnage:9.96,deliveryVal:7656000,balance:1464000,status:"Outstanding"},{no:8,name:"Musa Y Gwarzo",advances:1784400,loan:0,tonnage:0,deliveryVal:0,balance:1784400,status:"Outstanding"},{no:9,name:"Kabiru Haruna",advances:8050000,loan:450000,tonnage:10.95,deliveryVal:8391000,balance:109000,status:"Outstanding"},{no:10,name:"Ibrahim Ado",advances:835000,loan:0,tonnage:0,deliveryVal:0,balance:835000,status:"Outstanding"},{no:11,name:"Saidu Najume",advances:1127800,loan:0,tonnage:0,deliveryVal:0,balance:1127800,status:"Outstanding"},{no:12,name:"Ukashitu Mani",advances:11308500,loan:500000,tonnage:14.54,deliveryVal:11276000,balance:532500,status:"Outstanding"},{no:13,name:"Saidu Nasarawa",advances:5000000,loan:0,tonnage:6.2,deliveryVal:4960000,balance:40000,status:"Outstanding"},{no:14,name:"Ibrahim Ahmed",advances:5171200,loan:500000,tonnage:5.21,deliveryVal:3597600,balance:2073600,status:"Outstanding"},{no:15,name:"Husseini Garba",advances:17377460,loan:0,tonnage:21.846,deliveryVal:16601840,balance:775620,status:"Outstanding"},{no:16,name:"Rabiu Yahuza",advances:6000000,loan:0,tonnage:6.538,deliveryVal:4896200,balance:1103800,status:"Outstanding"},{no:17,name:"Ibrahim Nasiru Charanchi",advances:355200,loan:0,tonnage:0,deliveryVal:0,balance:355200,status:"Outstanding"},{no:18,name:"AA Gusau",advances:23000000,loan:0,tonnage:28.02,deliveryVal:21929000,balance:1071000,status:"Outstanding"}];
+  wbRows=[{serial:"000246",date:"2026-01-02",time:"16:17",vehicle:"DAL 835 XL",material:"COTTON",customer:"Ali Ismail Bado",gross:7080,tare:3130,net:3950},{serial:"000241",date:"2026-01-01",time:"12:14",vehicle:"KWL 427 ZA",material:"COTTON",customer:"Kabiru Haruna",gross:3370,tare:2030,net:1340},{serial:"000240",date:"2026-01-01",time:"10:17",vehicle:"KTN 187 YJ",material:"COTTON",customer:"Kabiru Haruna",gross:3400,tare:2100,net:1300},{serial:"000239",date:"2025-12-31",time:"17:19",vehicle:"FTA 317 XB",material:"COTTON",customer:"Ma'aruf Dau",gross:5470,tare:3180,net:2290},{serial:"000238",date:"2025-12-31",time:"16:07",vehicle:"BKR 82 XA",material:"COTTON",customer:"Ma'aruf Dau",gross:5340,tare:1990,net:3350},{serial:"000228",date:"2025-12-28",time:"19:06",vehicle:"XA 379 KKR",material:"COTTON",customer:"AA Mohammed",gross:6650,tare:2780,net:3870},{serial:"000227",date:"2025-12-27",time:"18:00",vehicle:"XC 551 KTN",material:"COTTON",customer:"Khalid Rabiu",gross:5970,tare:3030,net:2940},{serial:"000219",date:"2025-12-23",time:"11:44",vehicle:"XC 551 KTN",material:"COTTON",customer:"Khalid Rabiu",gross:4480,tare:3030,net:1450},{serial:"000214",date:"2025-12-22",time:"14:27",vehicle:"MKA 158 XC",material:"COTTON",customer:"Husseini Garba",gross:5170,tare:2350,net:2820},{serial:"000131",date:"2025-12-08",time:"16:03",vehicle:"KTN 111 XB",material:"COTTON",customer:"Hassan Murtala",gross:4890,tare:2220,net:2670}];
+  ledgerRows=[];renderAll();
+}
+loadData();
+</script>
+</body>
+</html>
